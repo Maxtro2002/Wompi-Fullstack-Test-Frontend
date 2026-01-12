@@ -15,7 +15,7 @@ function CheckoutPage() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <h1 className="app-title">Pago y envío</h1>
+        <h1 className="app-title">Payment and delivery</h1>
         <div className="step-indicator">
           <span className="step-indicator-dot step-indicator-dot--active" />
           <span className="step-indicator-dot step-indicator-dot--active" />
@@ -26,18 +26,18 @@ function CheckoutPage() {
       </header>
       <main className="app-content">
         <section className="section-card">
-          <h2 className="section-title">Datos de tarjeta y entrega</h2>
+          <h2 className="section-title">Card and delivery details</h2>
           <p style={{ fontSize: '0.85rem', color: '#d1d5db' }}>
-            Aquí construiremos el formulario de tarjeta de crédito y dirección de entrega.
+            Here we will capture the credit card information and delivery address.
           </p>
         </section>
       </main>
       <footer className="app-footer">
         <button type="button" className="button-secondary" onClick={handleBack}>
-          Volver
+          Back
         </button>
         <button type="button" className="button-primary" onClick={handleNext}>
-          Ver resumen
+          View summary
         </button>
       </footer>
     </div>
