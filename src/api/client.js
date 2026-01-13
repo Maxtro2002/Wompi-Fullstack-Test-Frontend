@@ -8,61 +8,214 @@ const jsonHeaders = {
 };
 
 export const api = {
-  async getProducts() {
-    const res = await fetch(buildUrl('/products'));
+  async health() {
+    const res = await fetch(buildUrl('/health'));
+    const data = await res.json().catch(() => undefined);
     if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`Failed to load products: ${res.status} ${text}`);
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Health check failed');
     }
-    return res.json();
+    return data;
   },
 
-  async reserveStock({ productId, quantity }) {
+  async createOrGetCustomer({ email, name, phone, password } = {}) {
+    const res = await fetch(buildUrl('/customers'), {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ email, name, phone, password }),
+    });
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Could not create or get customer');
+    }
+    return data;
+  },
+  async getProducts() {
+    const res = await fetch(buildUrl('/products'));
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Failed to load products');
+    }
+    return data;
+  },
+
+  async reserveStock({ productId, quantity, customerId } = {}) {
+    const body = { productId, quantity };
+    if (customerId) body.customerId = customerId;
+
+    // Debug: log request body so developer can inspect what is sent
+    try {
+      console.debug('[api.reserveStock] POST', buildUrl('/stock/reserve'), body);
+    } catch (e) {
+      // ignore
+    }
+
     const res = await fetch(buildUrl('/stock/reserve'), {
       method: 'POST',
       headers: jsonHeaders,
-      body: JSON.stringify({ productId, quantity }),
+      body: JSON.stringify(body),
     });
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`Failed to reserve stock: ${res.status} ${text}`);
+    const text = await res.text().catch(() => '');
+    let data;
+    try {
+      data = text ? JSON.parse(text) : undefined;
+    } catch (e) {
+      data = undefined;
     }
-    return res.json();
+
+    // Debug: log server response for easier troubleshooting
+    try {
+      console.debug('[api.reserveStock] RESPONSE', res.status, data || text);
+    } catch (e) {
+      // ignore
+    }
+
+    if (!res.ok) {
+      const serverMsg = data?.message || text.slice(0, 200);
+      throw new Error(serverMsg || 'Could not reserve stock');
+    }
+    return data;
   },
 
-  async createTransaction({ customerId, productId, quantity, amount }) {
+  async login({ email, password }) {
+    const res = await fetch(buildUrl('/auth/login'), {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Login failed');
+    }
+    return data;
+  },
+
+  async createTransaction({ customerId, productId, quantity, amount, authToken }) {
+    const headers = { ...jsonHeaders };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    const body = { productId, quantity };
+    if (customerId) body.customerId = customerId;
+    // amount is optional; include only if explicitly provided
+    if (typeof amount !== 'undefined' && amount !== null) body.amount = amount;
+
     const res = await fetch(buildUrl('/transactions'), {
       method: 'POST',
-      headers: jsonHeaders,
-      body: JSON.stringify({ customerId, productId, quantity, amount }),
+      headers,
+      body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error('Failed to create transaction');
-    return res.json();
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Could not create transaction');
+    }
+    return data;
   },
 
-  async createPayment({ transactionId, amount, currency, cardToken }) {
+  async createPayment({ transactionId, amount, currency, cardToken, authToken }) {
+    const headers = { ...jsonHeaders };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
     const res = await fetch(buildUrl('/payments'), {
       method: 'POST',
-      headers: jsonHeaders,
+      headers,
       body: JSON.stringify({ transactionId, amount, currency, cardToken }),
     });
-    if (!res.ok) throw new Error('Failed to create payment');
-    return res.json();
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Could not create payment');
+    }
+    return data;
   },
 
-  async createDelivery({ transactionId, address }) {
+  async createDelivery({ transactionId, address, authToken }) {
+    const headers = { ...jsonHeaders };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    const body = {
+      transactionId,
+      addressLine1: address?.addressLine1 || address?.line1 || address?.address_line_1 || '',
+      addressLine2: address?.addressLine2 || address?.line2 || address?.address_line_2 || '',
+      city: address?.city || '',
+      state: address?.state || address?.region || '',
+      postalCode: address?.postalCode || address?.postal_code || '',
+      country: address?.country || '',
+    };
+
     const res = await fetch(buildUrl('/deliveries'), {
       method: 'POST',
-      headers: jsonHeaders,
-      body: JSON.stringify({ transactionId, address }),
+      headers,
+      body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error('Failed to create delivery');
-    return res.json();
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Could not create delivery');
+    }
+    return data;
   },
 
   async getCartByCustomer(customerId) {
     const res = await fetch(buildUrl(`/transactions/cart/${customerId}`));
-    if (!res.ok) throw new Error('Failed to load cart');
-    return res.json();
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Failed to load cart');
+    }
+    return data;
+  },
+  async updateCartItem({ productId, customerId, quantity, authToken } = {}) {
+    const headers = { ...jsonHeaders };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    const body = { productId, quantity };
+    if (customerId) body.customerId = customerId;
+
+    try {
+      console.debug('[api.updateCartItem] PUT', buildUrl('/cart/items'), body);
+    } catch (e) {}
+
+    const res = await fetch(buildUrl('/cart/items'), {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    const text = await res.text().catch(() => '');
+    let data;
+    try {
+      data = text ? JSON.parse(text) : undefined;
+    } catch (e) {
+      data = undefined;
+    }
+
+    try {
+      console.debug('[api.updateCartItem] RESPONSE', res.status, data || text);
+    } catch (e) {}
+
+    if (!res.ok) {
+      const serverMsg = data?.message || text.slice(0, 200);
+      throw new Error(serverMsg || 'Failed to update cart item');
+    }
+    return data;
+  },
+
+  async deleteCartItem({ productId, customerId, authToken } = {}) {
+    const headers = { ...jsonHeaders };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    const url = `${buildUrl('/cart/items')}?productId=${encodeURIComponent(productId)}&customerId=${encodeURIComponent(
+      customerId,
+    )}`;
+    try {
+      console.debug('[api.deleteCartItem] DELETE', url);
+    } catch (e) {}
+
+    const res = await fetch(url, { method: 'DELETE', headers });
+    const data = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const serverMsg = data?.message || (await res.text()).slice(0, 200);
+      throw new Error(serverMsg || 'Failed to delete cart item');
+    }
+    return data;
   },
 };

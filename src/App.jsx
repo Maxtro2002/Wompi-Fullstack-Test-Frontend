@@ -4,12 +4,14 @@ import ProductPage from './pages/ProductPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
 import SummaryPage from './pages/SummaryPage.jsx';
 import FinalStatusPage from './pages/FinalStatusPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
 
 function App() {
   return (
     <div className="app-root">
       <Routes>
-        <Route path="/" element={<ProductPage />} />
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/products" element={<ProductPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/summary" element={<SummaryPage />} />
         <Route path="/status" element={<FinalStatusPage />} />

@@ -5,7 +5,7 @@ function FinalStatusPage() {
   const navigate = useNavigate();
 
   const handleGoHome = () => {
-    navigate('/');
+    navigate('/products');
   };
 
   return (
