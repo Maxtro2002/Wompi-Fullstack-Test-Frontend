@@ -69,22 +69,70 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <h1 className="app-title">Sign in</h1>
+    <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <header className="app-header" style={{ borderBottom: 'none', boxShadow: 'none' }}>
+        <h1 className="app-title">Wompi Store</h1>
       </header>
-      <main className="app-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: 640 }}>
-          <LoginWidget />
+      <main
+        className="app-content"
+        style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1.5rem 1rem',
+          background:
+            'radial-gradient(circle at top left, rgba(56,189,248,0.18), transparent 55%), radial-gradient(circle at bottom right, rgba(59,130,246,0.18), transparent 55%)',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: 420,
+            background: 'rgba(15,23,42,0.96)',
+            borderRadius: 16,
+            padding: '1.75rem 1.5rem 1.5rem',
+            boxShadow: '0 18px 45px rgba(15,23,42,0.45)',
+            border: '1px solid rgba(148,163,184,0.25)',
+            color: '#e5e7eb',
+          }}
+        >
+          <div style={{ marginBottom: '1.2rem' }}>
+            <p style={{ fontSize: '0.8rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#38bdf8', fontWeight: 600 }}>
+              Checkout demo
+            </p>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 600, margin: '0.35rem 0 0.25rem' }}>Sign in to continue</h2>
+            <p style={{ fontSize: '0.85rem', color: '#9ca3af', lineHeight: 1.5 }}>
+              Use your test credentials to explore the full reserve &amp; Wompi payment flow.
+            </p>
+          </div>
+
+          <LoginWidget mode="card" />
+
           {customer?.id && (
-            <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem' }}>
+            <div
+              style={{
+                marginTop: '1rem',
+                paddingTop: '0.75rem',
+                borderTop: '1px dashed rgba(148,163,184,0.4)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+              }}
+            >
               <button className="button-primary" type="button" onClick={() => navigate('/products')}>
-                Continue to store
+                Continue to products
               </button>
               <button className="button-secondary" type="button" onClick={handleSignOut}>
                 Sign out
               </button>
             </div>
+          )}
+
+          {!customer?.id && (
+            <p style={{ marginTop: '0.9rem', fontSize: '0.75rem', color: '#6b7280' }}>
+              This is a sandbox checkout. No real charges will be made.
+            </p>
           )}
         </div>
       </main>

@@ -17,8 +17,9 @@ function loadScript() {
   });
 }
 
-export async function openWompiWidget({ amount_in_cents, currency = 'COP', reference, customer_email, redirect_url, signature_integrity }) {
-  if (!WOMPI_PUBLIC_KEY) throw new Error('Wompi public key not configured');
+export async function openWompiWidget({ amount_in_cents, currency = 'COP', reference, customer_email, redirect_url, signature_integrity, publicKey: overridePublicKey } = {}) {
+  const PUBLIC_KEY = overridePublicKey || WOMPI_PUBLIC_KEY;
+  if (!PUBLIC_KEY) throw new Error('Wompi public key not configured');
   await loadScript();
   // wait a short time for the widget to initialize and expose its API
   const waitForApi = async (timeoutMs = 5000) => {
@@ -37,7 +38,7 @@ export async function openWompiWidget({ amount_in_cents, currency = 'COP', refer
 
   // Prepare common config
   const config = {
-    publicKey: WOMPI_PUBLIC_KEY,
+    publicKey: PUBLIC_KEY,
     currency,
     amountInCents: amount_in_cents,
     reference,

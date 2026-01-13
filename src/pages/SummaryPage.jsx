@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { api } from '../api/client.js';
+import CheckoutModal from '../components/CheckoutModal.jsx';
 import { openWompiWidget } from '../api/wompiWidget.js';
 import { setTransaction, setCartFromBackend } from '../store/checkoutSlice.js';
 
@@ -43,6 +44,7 @@ function SummaryPage() {
 
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
+  const [checkoutUrl, setCheckoutUrl] = useState(null);
 
   const handleConfirm = async () => {
     setError(null);
@@ -62,30 +64,40 @@ function SummaryPage() {
       });
       dispatch(setTransaction(transaction));
 
-      const redirectUrl = `${window.location.origin}/status?tx=${transaction.id}`;
-      const signature = transaction?.signatureIntegrity || transaction?.signature?.integrity || transaction?.signature_integrity;
-      const amountForWidget = transaction?.amount_in_cents || transaction?.amountInCents || transaction?.amount || cart.totalAmount;
+      const amountCents = transaction?.amount_in_cents || transaction?.amountInCents || transaction?.amount || cart.totalAmount;
+      const amount = amountCents / 100;
 
-      // Debug: print transaction and signature before opening widget
+      const widgetPayload = await api.createWidgetPayment({
+        amount,
+        currency: transaction?.currency || 'COP',
+        customerEmail: customer?.email,
+        redirectUrl: `${window.location.origin}/status?tx=${transaction.id}`,
+        customerId: customer?.id,
+      });
+
+      // If backend returned a direct checkoutUrl, open it in modal
+      if (widgetPayload?.checkoutUrl) {
+        try {
+          console.debug('Opening checkoutUrl in modal', widgetPayload.checkoutUrl);
+        } catch (e) {}
+        setCheckoutUrl(widgetPayload.checkoutUrl);
+        return;
+      }
+
+      // Otherwise, initialize Wompi widget using backend payload
       try {
-        // eslint-disable-next-line no-console
-        console.debug('Opening Wompi widget with', {
-          transaction,
-          signature,
-          amountForWidget,
-          publicKey: import.meta.env.VITE_WOMPI_PUBLIC_KEY,
-        });
+        console.debug('Opening Wompi widget with payload', widgetPayload);
       } catch (e) {}
 
       await openWompiWidget({
-        amount_in_cents: amountForWidget,
-        currency: 'COP',
-        reference: transaction.id,
-        customer_email: customer?.email || '',
-        redirect_url: redirectUrl,
-        signature_integrity: signature,
+        amount_in_cents: widgetPayload.amountInCents,
+        currency: widgetPayload.currency || 'COP',
+        reference: widgetPayload.reference,
+        customer_email: widgetPayload.customerEmail || customer?.email || '',
+        redirect_url: widgetPayload.redirectUrl || `${window.location.origin}/status?tx=${transaction.id}`,
+        signature_integrity: widgetPayload.signature_integrity,
+        publicKey: widgetPayload.publicKey,
       });
-      // widget will handle redirect to /status after payment
     } catch (e) {
       console.error('Failed to start payment', e);
       setError(e?.message || 'Could not start payment');

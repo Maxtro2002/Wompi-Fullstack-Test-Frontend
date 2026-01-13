@@ -130,6 +130,73 @@ export const api = {
     return data;
   },
 
+  async createWidgetPayment({ amount, amountInCents, currency = 'COP', customerEmail, redirectUrl, customerId, authToken } = {}) {
+    const headers = { ...jsonHeaders };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
+    const body = { currency };
+
+    // Preferred: decimal amount (e.g. 19.99) as per spec
+    if (typeof amount !== 'undefined' && amount !== null) {
+      const parsed = Number(amount);
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        throw new Error('amount must be a positive number');
+      }
+      body.amount = Number(parsed.toFixed(2));
+    } else if (typeof amountInCents !== 'undefined' && amountInCents !== null) {
+      // Backward compatibility: allow sending cents if provided explicitly
+      const parsedCents = Number(amountInCents);
+      if (!Number.isFinite(parsedCents) || Math.round(parsedCents) <= 0) {
+        throw new Error('amountInCents must be a positive integer');
+      }
+      body.amountInCents = Math.round(parsedCents);
+    } else {
+      throw new Error('amount or amountInCents is required');
+    }
+    if (customerEmail) body.customerEmail = customerEmail;
+    if (redirectUrl) body.redirectUrl = redirectUrl;
+    if (customerId) body.customerId = customerId;
+
+    try {
+      console.debug('[api.createWidgetPayment] POST', buildUrl('/payments/widget'), body);
+    } catch (e) {}
+
+    const res = await fetch(buildUrl('/payments/widget'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    const text = await res.text().catch(() => '');
+    let data;
+    try {
+      data = text ? JSON.parse(text) : undefined;
+    } catch (e) {
+      data = undefined;
+    }
+
+    if (!res.ok) {
+      const serverMsg = data?.message || text.slice(0, 200);
+      throw new Error(serverMsg || 'Failed to create widget payment');
+    }
+
+    // Normalize response to predictable fields for the widget helper
+    const normalized = {
+      publicKey: data?.publicKey || data?.public_key || data?.publickey,
+      reference: data?.reference || data?.ref || data?.transactionReference || data?.transaction_reference,
+      amountInCents: data?.amountInCents || data?.amount_in_cents || data?.amount,
+      currency: data?.currency || currency,
+      signature_integrity:
+        (data?.signature && (data.signature.integrity || data.signatureIntegrity)) || data?.signature_integrity || data?.signatureIntegrity || data?.signature,
+      customerEmail: data?.customerEmail || data?.customer_email || data?.email || customerEmail,
+      redirectUrl: data?.redirectUrl || data?.redirect_url || redirectUrl,
+      checkoutUrl: data?.checkoutUrl || data?.checkout_url || data?.checkoutURL || data?.url,
+      raw: data,
+    };
+
+    return normalized;
+  },
+
   async createDelivery({ transactionId, address, authToken }) {
     const headers = { ...jsonHeaders };
     if (authToken) headers.Authorization = `Bearer ${authToken}`;
